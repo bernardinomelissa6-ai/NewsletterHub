@@ -11,8 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { createTrainingSchema, type CreateTrainingInput } from "@/lib/validations/training.schema";
-import { ROLE_LABELS } from "@/lib/utils/permissions";
-import type { Role } from "@/lib/supabase/types";
 import { Loader2, Paperclip, Upload, X } from "lucide-react";
 
 const TYPES = [
@@ -41,11 +39,7 @@ interface Props {
 }
 
 function personLabel(c: Collaborator) {
-  const details = [
-    c.role && c.role !== "COLLABORATOR" ? ROLE_LABELS[c.role as Role] : null,
-    c.area?.name,
-  ].filter(Boolean);
-  return details.length > 0 ? `${c.name} (${details.join(" • ")})` : c.name;
+  return c.name;
 }
 
 async function uploadDirect(file: File, folder: string): Promise<{ url: string; name: string; type: string }> {

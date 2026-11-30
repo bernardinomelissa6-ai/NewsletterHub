@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Shield, User, Calendar, Loader2, CheckCircle2, Paperclip, Building2, ArrowLeft, Pencil, Clock } from "lucide-react";
 import { MEDAL_LABELS } from "@/lib/utils/ranking";
@@ -83,6 +84,30 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
   const [comment, setComment] = useState("");
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(false);
+  const [areaFilter, setAreaFilter] = useState("");
+  const [collaboratorFilter, setCollaboratorFilter] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [quarterFilter, setQuarterFilter] = useState("");
+
+  const areaOptions = useMemo(
+    () => [...new Set(compliments.map((c) => c.collaborator.area?.name).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "pt-BR")) as string[],
+    [compliments]
+  );
+  const collaboratorOptions = useMemo(
+    () => [...new Set(compliments.map((c) => c.collaborator.name))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [compliments]
+  );
+  const yearOptions = useMemo(
+    () => [...new Set(compliments.map((c) => c.year))].sort((a, b) => b - a),
+    [compliments]
+  );
+
+  const filteredCompliments = compliments.filter((c) =>
+    (!areaFilter || c.collaborator.area?.name === areaFilter) &&
+    (!collaboratorFilter || c.collaborator.name === collaboratorFilter) &&
+    (!yearFilter || String(c.year) === yearFilter) &&
+    (!quarterFilter || String(c.quarter) === quarterFilter)
+  );
 
   function openDetail(c: Compliment) {
     setSelected(c);
@@ -188,8 +213,71 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
         </CardContent>
       </Card>
 
-      <div className="space-y-3 mt-3">
-        {compliments.map((c) => {
+      <Card className="border-0 shadow-sm mt-3">
+        <CardContent className="p-4">
+          <div className="flex gap-3 flex-wrap">
+            {areaOptions.length > 0 && (
+              <Select value={areaFilter} onValueChange={setAreaFilter}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Todas as áreas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todas as áreas</SelectItem>
+                  {areaOptions.map((a) => (
+                    <SelectItem key={a} value={a}>{a}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {collaboratorOptions.length > 0 && (
+              <Select value={collaboratorFilter} onValueChange={setCollaboratorFilter}>
+                <SelectTrigger className="w-56">
+                  <SelectValue placeholder="Todos os colaboradores" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todos os colaboradores</SelectItem>
+                  {collaboratorOptions.map((c) => (
+                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Select value={yearFilter} onValueChange={setYearFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Todos os anos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos os anos</SelectItem>
+                {yearOptions.map((y) => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={quarterFilter} onValueChange={setQuarterFilter}>
+              <SelectTrigger className="w-52">
+                <SelectValue placeholder="Todos os trimestres" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos os trimestres</SelectItem>
+                <SelectItem value="1">T1</SelectItem>
+                <SelectItem value="2">T2</SelectItem>
+                <SelectItem value="3">T3</SelectItem>
+                <SelectItem value="4">T4</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {filteredCompliments.length === 0 ? (
+        <Card className="border-0 shadow-sm mt-4">
+          <CardContent className="py-16 text-center text-muted-foreground">
+            <p className="font-medium">Nenhum elogio encontrado com esse filtro</p>
+          </CardContent>
+        </Card>
+      ) : (
+      <div className="space-y-3 mt-4">
+        {filteredCompliments.map((c) => {
           const evaluations = c.evaluations ?? [];
           const alreadyEvaluated = evaluations.some((e) => e.director_id === currentUserId);
           const evalCount = evaluations.length;
@@ -258,6 +346,7 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
           );
         })}
       </div>
+      )}
 
       <Dialog open={!!selected} onOpenChange={() => closeDialog()}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">

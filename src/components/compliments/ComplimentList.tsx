@@ -153,7 +153,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
             )}
             {collaborators.length > 0 && (
               <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger className="w-56">
                   <SelectValue placeholder="Todos os colaboradores" />
                 </SelectTrigger>
                 <SelectContent>
@@ -165,7 +165,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </Select>
             )}
             <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
-              <SelectTrigger className="w-32">
+              <SelectTrigger className="w-40">
                 <SelectValue placeholder="Todos os anos" />
               </SelectTrigger>
               <SelectContent>
@@ -176,7 +176,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </SelectContent>
             </Select>
             <Select value={quarterFilter} onValueChange={(v) => { setQuarterFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}>
-              <SelectTrigger className="w-36">
+              <SelectTrigger className="w-52">
                 <SelectValue placeholder="Todos os trimestres" />
               </SelectTrigger>
               <SelectContent>

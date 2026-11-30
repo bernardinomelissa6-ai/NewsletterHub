@@ -38,31 +38,61 @@ interface Compliment {
   evaluations: Array<{ medal: MedalType }>;
 }
 
+interface Person {
+  id: string;
+  name: string;
+}
+
+interface Area {
+  id: string;
+  name: string;
+}
+
 interface Props {
   initialData: { data: Compliment[]; total: number; totalPages: number };
   userRole: string;
   userId: string;
+  areas?: Area[];
+  collaborators?: Person[];
 }
 
-export function ComplimentList({ initialData, userRole, userId }: Props) {
+const YEARS = Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - i);
+
+export function ComplimentList({ initialData, userRole, userId, areas = [], collaborators = [] }: Props) {
   const router = useRouter();
   const [data, setData] = useState(initialData.data);
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [areaFilter, setAreaFilter] = useState("");
+  const [collaboratorFilter, setCollaboratorFilter] = useState("");
+  const [yearFilter, setYearFilter] = useState("");
+  const [quarterFilter, setQuarterFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const [toDelete, setToDelete] = useState<Compliment | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const isAdmin = userRole === "ADMIN";
 
-  const fetchData = useCallback(async (newPage = 1, newSearch = search, newStatus = statusFilter) => {
+  const fetchData = useCallback(async (
+    newPage = 1,
+    newSearch = search,
+    newStatus = statusFilter,
+    newArea = areaFilter,
+    newCollaborator = collaboratorFilter,
+    newYear = yearFilter,
+    newQuarter = quarterFilter
+  ) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(newPage), limit: "20" });
       if (newSearch) params.set("search", newSearch);
       if (newStatus) params.set("status", newStatus);
+      if (newArea) params.set("areaId", newArea);
+      if (newCollaborator) params.set("collaboratorId", newCollaborator);
+      if (newYear) params.set("year", newYear);
+      if (newQuarter) params.set("quarter", newQuarter);
 
       const res = await fetch(`/api/compliments?${params}`);
       const json = await res.json();
@@ -72,11 +102,11 @@ export function ComplimentList({ initialData, userRole, userId }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchData(1, search, statusFilter);
+    fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter);
   };
 
   async function handleDelete() {
@@ -113,7 +143,7 @@ export function ComplimentList({ initialData, userRole, userId }: Props) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(1, search, v); }}>
+            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(1, search, v, areaFilter, collaboratorFilter, yearFilter, quarterFilter); }}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Todos os status" />
               </SelectTrigger>
@@ -124,6 +154,55 @@ export function ComplimentList({ initialData, userRole, userId }: Props) {
                 <SelectItem value="DEVOLVIDO_PARA_AJUSTE">Devolvidos</SelectItem>
                 <SelectItem value="AVALIADO">Avaliados</SelectItem>
                 <SelectItem value="REJEITADO">Rejeitados</SelectItem>
+              </SelectContent>
+            </Select>
+            {areas.length > 0 && (
+              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(1, search, statusFilter, v, collaboratorFilter, yearFilter, quarterFilter); }}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Todas as áreas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todas as áreas</SelectItem>
+                  {areas.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {collaborators.length > 0 && (
+              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, search, statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Todos os colaboradores" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todos os colaboradores</SelectItem>
+                  {collaborators.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Todos os anos" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos os anos</SelectItem>
+                {YEARS.map((y) => (
+                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={quarterFilter} onValueChange={(v) => { setQuarterFilter(v); fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}>
+              <SelectTrigger className="w-36">
+                <SelectValue placeholder="Todos os trimestres" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">Todos os trimestres</SelectItem>
+                <SelectItem value="1">T1</SelectItem>
+                <SelectItem value="2">T2</SelectItem>
+                <SelectItem value="3">T3</SelectItem>
+                <SelectItem value="4">T4</SelectItem>
               </SelectContent>
             </Select>
             <Button type="submit" variant="outline" size="icon">

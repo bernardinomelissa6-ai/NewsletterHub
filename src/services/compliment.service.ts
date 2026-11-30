@@ -190,10 +190,13 @@ export async function getCompliments(filter: ComplimentFilterInput, userId: stri
   } else if (userRole === "MANAGER") {
     const areaIds = await getManagerAreaIds(userId);
     if (areaIds.length === 0) return { data: [], total: 0, page, limit, totalPages: 0 };
-    const { data: colls } = await supabaseAdmin.from("users").select("id").in("area_id", areaIds);
+    // Um filtro de área só pode restringir a uma das áreas do próprio gestor, nunca ampliar
+    const scopedAreaIds = areaId ? areaIds.filter((id) => id === areaId) : areaIds;
+    if (areaId && scopedAreaIds.length === 0) return { data: [], total: 0, page, limit, totalPages: 0 };
+    const { data: colls } = await supabaseAdmin.from("users").select("id").in("area_id", scopedAreaIds);
     collaboratorFilter = (colls ?? []).map((u: any) => u.id);
     if (collaboratorFilter.length === 0) return { data: [], total: 0, page, limit, totalPages: 0 };
-  } else if (userRole === "DIRECTOR" && areaId) {
+  } else if (areaId) {
     const { data: colls } = await supabaseAdmin.from("users").select("id").eq("area_id", areaId);
     collaboratorFilter = (colls ?? []).map((u: any) => u.id);
   }
@@ -221,6 +224,28 @@ export async function getCompliments(filter: ComplimentFilterInput, userId: stri
 
   const total = count ?? 0;
   return { data: data ?? [], total, page, limit, totalPages: Math.ceil(total / limit) };
+}
+
+// Áreas e colaboradores que o usuário pode usar para filtrar a lista de elogios
+export async function getComplimentFilterOptions(userId: string, userRole: string) {
+  if (userRole === "COLLABORATOR") return { areas: [], collaborators: [] };
+
+  if (userRole === "MANAGER") {
+    const areaIds = await getManagerAreaIds(userId);
+    if (areaIds.length === 0) return { areas: [], collaborators: [] };
+    const [{ data: areas }, { data: collaborators }] = await Promise.all([
+      supabaseAdmin.from("areas").select("id, name").in("id", areaIds).order("name"),
+      supabaseAdmin.from("users").select("id, name").eq("is_active", true).in("area_id", areaIds).order("name"),
+    ]);
+    return { areas: areas ?? [], collaborators: collaborators ?? [] };
+  }
+
+  // ADMIN, DIRETOR_CENTRAL e DIRECTOR veem todos os elogios nesta lista por padrão
+  const [{ data: areas }, { data: collaborators }] = await Promise.all([
+    supabaseAdmin.from("areas").select("id, name").eq("is_active", true).order("name"),
+    supabaseAdmin.from("users").select("id, name").eq("is_active", true).in("role", ["COLLABORATOR", "MANAGER", "DIRECTOR"]).order("name"),
+  ]);
+  return { areas: areas ?? [], collaborators: collaborators ?? [] };
 }
 
 export async function getPendingApprovals(managerId: string) {

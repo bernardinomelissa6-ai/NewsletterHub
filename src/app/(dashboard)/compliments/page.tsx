@@ -1,5 +1,5 @@
 import { requireAuth } from "@/lib/auth/session";
-import { getCompliments } from "@/services/compliment.service";
+import { getCompliments, getComplimentFilterOptions } from "@/services/compliment.service";
 import { ComplimentList } from "@/components/compliments/ComplimentList";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -12,12 +12,10 @@ export default async function ComplimentsPage() {
   const session = await requireAuth();
   const { role, id: userId, areaId } = session.user;
 
-  const result = await getCompliments(
-    { page: 1, limit: 20 },
-    userId,
-    role,
-    areaId ?? null
-  );
+  const [result, filterOptions] = await Promise.all([
+    getCompliments({ page: 1, limit: 20 }, userId, role, areaId ?? null),
+    getComplimentFilterOptions(userId, role),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -38,7 +36,13 @@ export default async function ComplimentsPage() {
           </Link>
         </Button>
       </div>
-      <ComplimentList initialData={result as any} userRole={role} userId={userId} />
+      <ComplimentList
+        initialData={result as any}
+        userRole={role}
+        userId={userId}
+        areas={filterOptions.areas}
+        collaborators={filterOptions.collaborators}
+      />
     </div>
   );
 }

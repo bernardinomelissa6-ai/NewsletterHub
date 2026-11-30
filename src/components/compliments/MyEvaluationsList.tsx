@@ -6,7 +6,8 @@ import { ptBR } from "date-fns/locale";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Calendar, Paperclip, History } from "lucide-react";
+import { Calendar, History } from "lucide-react";
+import { AttachmentPreview } from "./AttachmentPreview";
 import { MedalIcon } from "@/components/ui/MedalIcon";
 import { MEDAL_LABELS } from "@/lib/utils/ranking";
 import type { MedalType } from "@/lib/supabase/types";
@@ -169,14 +170,7 @@ export function MyEvaluationsList({ evaluations }: { evaluations: EvaluatedCompl
 
               {selected.attachment_url && (
                 <div className="pt-3 border-t">
-                  <a
-                    href={selected.attachment_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-                  >
-                    <Paperclip className="w-4 h-4" /> Ver Anexo
-                  </a>
+                  <AttachmentPreview url={selected.attachment_url} complimentId={selected.id} />
                 </div>
               )}
             </div>

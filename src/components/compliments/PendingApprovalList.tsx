@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Check, X, RotateCcw, User, Calendar, Tag, FileText, Paperclip, Loader2, ArrowLeft, Building2, Clock } from "lucide-react";
+import { Check, X, RotateCcw, User, Calendar, Paperclip, Loader2, ArrowLeft, Building2, Clock } from "lucide-react";
+import { AttachmentPreview } from "./AttachmentPreview";
 
 interface Compliment {
   id: string;
@@ -282,15 +283,7 @@ export function PendingApprovalList({ compliments }: { compliments: Compliment[]
               {/* Attachment */}
               {selected.attachment_url && (
                 <div className="pt-3 border-t">
-                  <a
-                    href={selected.attachment_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Paperclip className="w-4 h-4" /> Ver Anexo
-                  </a>
+                  <AttachmentPreview url={selected.attachment_url} complimentId={selected.id} />
                 </div>
               )}
 

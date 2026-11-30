@@ -10,9 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Edit, Paperclip, User, Calendar, Tag, Award, Trash2, FileText, ExternalLink, Pencil, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, User, Calendar, Tag, Award, Trash2, Pencil, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { EmailAttachmentPreview } from "./EmailAttachmentPreview";
+import { AttachmentPreview } from "./AttachmentPreview";
 import { MedalIcon } from "@/components/ui/MedalIcon";
 import type { MedalType, ComplimentStatus } from "@/lib/supabase/types";
 
@@ -42,14 +42,6 @@ const MEDAL_SCORE_COLORS: Record<MedalType, string> = {
   BRONZE: "text-orange-700 bg-orange-100 border-orange-300",
 };
 const REEVALUATE_ROLES = ["DIRECTOR", "DIRETOR_CENTRAL", "ADMIN"];
-
-function getAttachmentKind(url: string, type?: string | null, name?: string | null): "pdf" | "image" | "email" | "other" {
-  const ext = (name ?? url).split("?")[0].split(".").pop()?.toLowerCase() ?? "";
-  if (type === "application/pdf" || ext === "pdf") return "pdf";
-  if ((type ?? "").startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp"].includes(ext)) return "image";
-  if (ext === "msg" || ext === "eml") return "email";
-  return "other";
-}
 
 interface Props {
   compliment: {
@@ -197,60 +189,11 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
             <p className="text-sm text-muted-foreground whitespace-pre-wrap">{c.claimHistory}</p>
           </div>
 
-          {c.attachmentUrl && (() => {
-            const kind = getAttachmentKind(c.attachmentUrl, c.attachmentType, c.attachmentName);
-            return (
-              <div className="pt-2 border-t space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium flex items-center gap-2">
-                    <Paperclip className="w-4 h-4" /> Anexo
-                  </p>
-                  <a
-                    href={c.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Abrir em nova aba
-                  </a>
-                </div>
-
-                {kind === "pdf" && (
-                  <iframe
-                    src={c.attachmentUrl}
-                    title="Pré-visualização do anexo"
-                    className="w-full h-[520px] rounded-lg border"
-                  />
-                )}
-
-                {kind === "image" && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={c.attachmentUrl}
-                    alt={c.attachmentName ?? "Anexo"}
-                    className="w-full max-h-[520px] object-contain rounded-lg border bg-muted/30"
-                  />
-                )}
-
-                {kind === "email" && <EmailAttachmentPreview complimentId={c.id} />}
-
-                {kind === "other" && (
-                  <a
-                    href={c.attachmentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3 rounded-lg border p-4 bg-muted/30 hover:bg-muted/60 transition-colors"
-                  >
-                    <FileText className="w-8 h-8 text-muted-foreground shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{c.attachmentName ?? "Anexo"}</p>
-                      <p className="text-xs text-muted-foreground">Pré-visualização não disponível para este tipo de arquivo · clique para abrir</p>
-                    </div>
-                  </a>
-                )}
-              </div>
-            );
-          })()}
+          {c.attachmentUrl && (
+            <div className="pt-2 border-t">
+              <AttachmentPreview url={c.attachmentUrl} name={c.attachmentName} type={c.attachmentType} complimentId={c.id} />
+            </div>
+          )}
         </CardContent>
       </Card>
 

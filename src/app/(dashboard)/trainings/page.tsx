@@ -1,5 +1,6 @@
 import { requireAuth } from "@/lib/auth/session";
-import { getTrainings } from "@/services/training.service";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getTrainings, getAssignableCollaborators } from "@/services/training.service";
 import { TrainingList } from "@/components/trainings/TrainingList";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -12,7 +13,13 @@ export default async function TrainingsPage() {
   const session = await requireAuth();
   const { role, id: userId } = session.user;
 
-  const result = await getTrainings({ page: 1, limit: 20 }, userId, role);
+  const [result, collaborators, areas] = await Promise.all([
+    getTrainings({ page: 1, limit: 20 }, userId, role),
+    role === "COLLABORATOR" ? Promise.resolve([]) : getAssignableCollaborators(userId, role),
+    role === "ADMIN" || role === "DIRETOR_CENTRAL"
+      ? supabaseAdmin.from("areas").select("id, name").eq("is_active", true).order("name").then((r) => r.data ?? [])
+      : Promise.resolve([]),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -29,7 +36,7 @@ export default async function TrainingsPage() {
           </Link>
         </Button>
       </div>
-      <TrainingList initialData={result as any} userRole={role} />
+      <TrainingList initialData={result as any} userRole={role} collaborators={collaborators} areas={areas} />
     </div>
   );
 }

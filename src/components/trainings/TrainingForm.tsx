@@ -22,8 +22,6 @@ const TYPES = [
 interface Collaborator {
   id: string;
   name: string;
-  role?: string;
-  area?: { name: string } | null;
 }
 
 interface Branch {
@@ -36,10 +34,6 @@ interface Props {
   branches: Branch[];
   defaultCollaborator?: Collaborator;
   currentUserName?: string;
-}
-
-function personLabel(c: Collaborator) {
-  return c.name;
 }
 
 async function uploadDirect(file: File, folder: string): Promise<{ url: string; name: string; type: string }> {
@@ -197,7 +191,7 @@ export function TrainingForm({ collaborators, branches, defaultCollaborator, cur
                 <SelectContent>
                   {collaborators.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {personLabel(c)}
+                      {c.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

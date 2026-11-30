@@ -106,6 +106,60 @@ async function getVisiblePersonIds(areaIds: string[], userId: string): Promise<s
   return [...new Set([...ids, userId])];
 }
 
+// Pessoas que o usuário pode selecionar/filtrar ao registrar ou listar treinamentos
+export async function getAssignableCollaborators(userId: string, role: string) {
+  const SELECT = "id, name";
+
+  if (role === "ADMIN" || role === "DIRETOR_CENTRAL") {
+    const { data } = await supabaseAdmin
+      .from("users")
+      .select(SELECT)
+      .eq("is_active", true)
+      .in("role", ["COLLABORATOR", "MANAGER", "DIRECTOR", "DIRETOR_CENTRAL"])
+      .order("name");
+    return data ?? [];
+  }
+
+  if (role === "MANAGER") {
+    // Equipe e gestores das áreas sob sua responsabilidade, o diretor dessas
+    // áreas (users.area_id não cobre o diretor, que é vinculado via
+    // areas.director_id) e o próprio gestor (que pode não ter área vinculada)
+    const areaIds = await getManagerAreaIds(userId);
+    const [{ data: team }, { data: self }, { data: areaRows }] = await Promise.all([
+      areaIds.length > 0
+        ? supabaseAdmin.from("users").select(SELECT).eq("is_active", true).in("role", ["COLLABORATOR", "MANAGER"]).in("area_id", areaIds)
+        : Promise.resolve({ data: [] as any[] }),
+      supabaseAdmin.from("users").select(SELECT).eq("id", userId),
+      areaIds.length > 0
+        ? supabaseAdmin.from("areas").select("director_id").in("id", areaIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+    const directorIds = [...new Set((areaRows ?? []).map((a: any) => a.director_id).filter(Boolean))];
+    const { data: directors } = directorIds.length > 0
+      ? await supabaseAdmin.from("users").select(SELECT).eq("is_active", true).in("id", directorIds)
+      : { data: [] as any[] };
+    const byId = new Map([...(team ?? []), ...(self ?? []), ...(directors ?? [])].map((u: any) => [u.id, u]));
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }
+
+  if (role === "DIRECTOR") {
+    // Equipe (colaboradores e gestores) das áreas que este diretor dirige, além dele mesmo
+    const { data: ownAreas } = await supabaseAdmin.from("areas").select("id").eq("director_id", userId);
+    const areaIds = (ownAreas ?? []).map((a: any) => a.id);
+    const [{ data: team }, { data: self }] = await Promise.all([
+      areaIds.length > 0
+        ? supabaseAdmin.from("users").select(SELECT).eq("is_active", true).in("role", ["COLLABORATOR", "MANAGER"]).in("area_id", areaIds)
+        : Promise.resolve({ data: [] as any[] }),
+      supabaseAdmin.from("users").select(SELECT).eq("id", userId),
+    ]);
+    const byId = new Map([...(team ?? []), ...(self ?? [])].map((u: any) => [u.id, u]));
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  }
+
+  const { data } = await supabaseAdmin.from("users").select(SELECT).eq("id", userId);
+  return data ?? [];
+}
+
 export async function deleteTraining(id: string, userId: string, userName: string, userRole: string) {
   const { data: training } = await supabaseAdmin.from("trainings").select("*").eq("id", id).single();
   if (!training) throw new Error("Treinamento não encontrado");

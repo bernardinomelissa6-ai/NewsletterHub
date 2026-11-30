@@ -32,30 +32,52 @@ interface Training {
   collaborator: { id: string; name: string; area?: { name: string } | null };
 }
 
+interface Person {
+  id: string;
+  name: string;
+}
+
+interface Area {
+  id: string;
+  name: string;
+}
+
 interface Props {
   initialData: { data: Training[]; total: number };
   userRole: string;
+  collaborators?: Person[];
+  areas?: Area[];
 }
 
-export function TrainingList({ initialData, userRole }: Props) {
+export function TrainingList({ initialData, userRole, collaborators = [], areas = [] }: Props) {
   const router = useRouter();
   const [data, setData] = useState(initialData.data);
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
+  const [areaFilter, setAreaFilter] = useState("");
+  const [collaboratorFilter, setCollaboratorFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const [toDelete, setToDelete] = useState<Training | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const isAdmin = userRole === "ADMIN";
 
-  const fetchData = useCallback(async (newPage = 1, newSearch = search, newType = typeFilter) => {
+  const fetchData = useCallback(async (
+    newPage = 1,
+    newSearch = search,
+    newType = typeFilter,
+    newArea = areaFilter,
+    newCollaborator = collaboratorFilter
+  ) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(newPage), limit: "20" });
       if (newSearch) params.set("search", newSearch);
       if (newType) params.set("type", newType);
+      if (newArea) params.set("areaId", newArea);
+      if (newCollaborator) params.set("collaboratorId", newCollaborator);
 
       const res = await fetch(`/api/trainings?${params}`);
       const json = await res.json();
@@ -65,7 +87,7 @@ export function TrainingList({ initialData, userRole }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [search, typeFilter]);
+  }, [search, typeFilter, areaFilter, collaboratorFilter]);
 
   async function handleDelete() {
     if (!toDelete) return;
@@ -101,7 +123,7 @@ export function TrainingList({ initialData, userRole }: Props) {
                 onKeyDown={(e) => e.key === "Enter" && fetchData(1, search, typeFilter)}
               />
             </div>
-            <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); fetchData(1, search, v); }}>
+            <Select value={typeFilter} onValueChange={(v) => { setTypeFilter(v); fetchData(1, search, v, areaFilter, collaboratorFilter); }}>
               <SelectTrigger className="w-44">
                 <SelectValue placeholder="Todos os tipos" />
               </SelectTrigger>
@@ -112,6 +134,32 @@ export function TrainingList({ initialData, userRole }: Props) {
                 <SelectItem value="CONSULTANCY">Consultoria</SelectItem>
               </SelectContent>
             </Select>
+            {areas.length > 0 && (
+              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(1, search, typeFilter, v, collaboratorFilter); }}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Todas as áreas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todas as áreas</SelectItem>
+                  {areas.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {collaborators.length > 0 && (
+              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, search, typeFilter, areaFilter, v); }}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Todos os colaboradores" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Todos os colaboradores</SelectItem>
+                  {collaborators.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
         </CardContent>
       </Card>

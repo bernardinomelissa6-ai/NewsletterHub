@@ -8,10 +8,9 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Eye, Search, Filter, Star, Paperclip, Trash2 } from "lucide-react";
+import { Eye, Star, Paperclip, Trash2 } from "lucide-react";
 import { MEDAL_LABELS, MEDAL_COLORS } from "@/lib/utils/ranking";
 import type { MedalType, ComplimentStatus } from "@/lib/supabase/types";
 
@@ -63,7 +62,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   const [data, setData] = useState(initialData.data);
   const [total, setTotal] = useState(initialData.total);
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [areaFilter, setAreaFilter] = useState("");
   const [collaboratorFilter, setCollaboratorFilter] = useState("");
@@ -77,7 +75,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
 
   const fetchData = useCallback(async (
     newPage = 1,
-    newSearch = search,
     newStatus = statusFilter,
     newArea = areaFilter,
     newCollaborator = collaboratorFilter,
@@ -87,7 +84,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(newPage), limit: "20" });
-      if (newSearch) params.set("search", newSearch);
       if (newStatus) params.set("status", newStatus);
       if (newArea) params.set("areaId", newArea);
       if (newCollaborator) params.set("collaboratorId", newCollaborator);
@@ -102,12 +98,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter]);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter);
-  };
+  }, [statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter]);
 
   async function handleDelete() {
     if (!toDelete) return;
@@ -133,17 +124,8 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       {/* Filters */}
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
-          <form onSubmit={handleSearch} className="flex gap-3 flex-wrap">
-            <div className="relative flex-1 min-w-48">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por segurado, colaborador..."
-                className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(1, search, v, areaFilter, collaboratorFilter, yearFilter, quarterFilter); }}>
+          <div className="flex gap-3 flex-wrap">
+            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(1, v, areaFilter, collaboratorFilter, yearFilter, quarterFilter); }}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Todos os status" />
               </SelectTrigger>
@@ -157,7 +139,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </SelectContent>
             </Select>
             {areas.length > 0 && (
-              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(1, search, statusFilter, v, collaboratorFilter, yearFilter, quarterFilter); }}>
+              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(1, statusFilter, v, collaboratorFilter, yearFilter, quarterFilter); }}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Todas as áreas" />
                 </SelectTrigger>
@@ -170,7 +152,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </Select>
             )}
             {collaborators.length > 0 && (
-              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, search, statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
+              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Todos os colaboradores" />
                 </SelectTrigger>
@@ -182,7 +164,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
                 </SelectContent>
               </Select>
             )}
-            <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
+            <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
               <SelectTrigger className="w-32">
                 <SelectValue placeholder="Todos os anos" />
               </SelectTrigger>
@@ -193,7 +175,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
                 ))}
               </SelectContent>
             </Select>
-            <Select value={quarterFilter} onValueChange={(v) => { setQuarterFilter(v); fetchData(1, search, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}>
+            <Select value={quarterFilter} onValueChange={(v) => { setQuarterFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}>
               <SelectTrigger className="w-36">
                 <SelectValue placeholder="Todos os trimestres" />
               </SelectTrigger>
@@ -205,10 +187,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
                 <SelectItem value="4">T4</SelectItem>
               </SelectContent>
             </Select>
-            <Button type="submit" variant="outline" size="icon">
-              <Filter className="w-4 h-4" />
-            </Button>
-          </form>
+          </div>
         </CardContent>
       </Card>
 

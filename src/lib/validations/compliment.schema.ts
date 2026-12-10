@@ -41,7 +41,9 @@ export const complimentFilterSchema = z.object({
   areaId: z.string().uuid().optional(),
   branch: z.string().optional(),
   year: z.coerce.number().int().optional(),
-  quarter: z.coerce.number().int().min(1).max(4).optional(),
+  quarter: z.string().optional().transform((v) =>
+    v ? v.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4) : undefined
+  ),
   search: z.string().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

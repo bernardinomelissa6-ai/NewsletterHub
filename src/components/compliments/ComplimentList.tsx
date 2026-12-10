@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { QuarterMultiFilter } from "@/components/ui/QuarterMultiFilter";
 import { Eye, Star, Paperclip, Trash2 } from "lucide-react";
 import { MEDAL_LABELS, MEDAL_COLORS } from "@/lib/utils/ranking";
 import type { MedalType, ComplimentStatus } from "@/lib/supabase/types";
@@ -66,7 +67,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   const [areaFilter, setAreaFilter] = useState("");
   const [collaboratorFilter, setCollaboratorFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
-  const [quarterFilter, setQuarterFilter] = useState("");
+  const [quarterFilter, setQuarterFilter] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [toDelete, setToDelete] = useState<Compliment | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -88,7 +89,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       if (newArea) params.set("areaId", newArea);
       if (newCollaborator) params.set("collaboratorId", newCollaborator);
       if (newYear) params.set("year", newYear);
-      if (newQuarter) params.set("quarter", newQuarter);
+      if (newQuarter.length > 0) params.set("quarter", newQuarter.join(","));
 
       const res = await fetch(`/api/compliments?${params}`);
       const json = await res.json();
@@ -175,18 +176,10 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
                 ))}
               </SelectContent>
             </Select>
-            <Select value={quarterFilter} onValueChange={(v) => { setQuarterFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}>
-              <SelectTrigger className="w-52">
-                <SelectValue placeholder="Todos os trimestres" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Todos os trimestres</SelectItem>
-                <SelectItem value="1">T1</SelectItem>
-                <SelectItem value="2">T2</SelectItem>
-                <SelectItem value="3">T3</SelectItem>
-                <SelectItem value="4">T4</SelectItem>
-              </SelectContent>
-            </Select>
+            <QuarterMultiFilter
+              value={quarterFilter}
+              onChange={(v) => { setQuarterFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}
+            />
           </div>
         </CardContent>
       </Card>

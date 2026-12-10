@@ -213,7 +213,7 @@ export async function getCompliments(filter: ComplimentFilterInput, userId: stri
   if (collaboratorId && userRole !== "COLLABORATOR") query = query.eq("collaborator_id", collaboratorId);
   if (branch) query = query.ilike("branch", `%${branch}%`);
   if (year) query = query.eq("year", year);
-  if (quarter) query = query.eq("quarter", quarter);
+  if (quarter && quarter.length > 0) query = query.in("quarter", quarter);
   if (search) query = query.or(`insured.ilike.%${search}%,reason.ilike.%${search}%`);
 
   const { data, count, error } = await query;

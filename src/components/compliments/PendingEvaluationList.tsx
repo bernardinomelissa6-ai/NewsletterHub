@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { QuarterMultiFilter } from "@/components/ui/QuarterMultiFilter";
 import { Shield, User, Calendar, Loader2, CheckCircle2, Building2, ArrowLeft, Pencil, Clock } from "lucide-react";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { MEDAL_LABELS } from "@/lib/utils/ranking";
@@ -88,7 +89,7 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
   const [areaFilter, setAreaFilter] = useState("");
   const [collaboratorFilter, setCollaboratorFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
-  const [quarterFilter, setQuarterFilter] = useState("");
+  const [quarterFilter, setQuarterFilter] = useState<number[]>([]);
 
   const areaOptions = useMemo(
     () => [...new Set(compliments.map((c) => c.collaborator.area?.name).filter(Boolean))].sort((a, b) => a!.localeCompare(b!, "pt-BR")) as string[],
@@ -107,7 +108,7 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
     (!areaFilter || c.collaborator.area?.name === areaFilter) &&
     (!collaboratorFilter || c.collaborator.name === collaboratorFilter) &&
     (!yearFilter || String(c.year) === yearFilter) &&
-    (!quarterFilter || String(c.quarter) === quarterFilter)
+    (quarterFilter.length === 0 || quarterFilter.includes(c.quarter))
   );
 
   function openDetail(c: Compliment) {
@@ -254,18 +255,7 @@ export function PendingEvaluationList({ compliments, currentUserId, isCentralDir
                 ))}
               </SelectContent>
             </Select>
-            <Select value={quarterFilter} onValueChange={setQuarterFilter}>
-              <SelectTrigger className="w-52">
-                <SelectValue placeholder="Todos os trimestres" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">Todos os trimestres</SelectItem>
-                <SelectItem value="1">T1</SelectItem>
-                <SelectItem value="2">T2</SelectItem>
-                <SelectItem value="3">T3</SelectItem>
-                <SelectItem value="4">T4</SelectItem>
-              </SelectContent>
-            </Select>
+            <QuarterMultiFilter value={quarterFilter} onChange={setQuarterFilter} />
           </div>
         </CardContent>
       </Card>

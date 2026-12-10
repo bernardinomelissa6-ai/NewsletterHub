@@ -13,7 +13,7 @@ export default async function ComplimentsPage() {
   const { role, id: userId, areaId } = session.user;
 
   const [result, filterOptions] = await Promise.all([
-    getCompliments({ page: 1, limit: 20 }, userId, role, areaId ?? null),
+    getCompliments({ page: 1, limit: 2000 }, userId, role, areaId ?? null),
     getComplimentFilterOptions(userId, role),
   ]);
 

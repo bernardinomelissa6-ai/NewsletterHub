@@ -62,7 +62,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   const router = useRouter();
   const [data, setData] = useState(initialData.data);
   const [total, setTotal] = useState(initialData.total);
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [areaFilter, setAreaFilter] = useState("");
   const [collaboratorFilter, setCollaboratorFilter] = useState("");
@@ -75,7 +74,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   const isAdmin = userRole === "ADMIN";
 
   const fetchData = useCallback(async (
-    newPage = 1,
     newStatus = statusFilter,
     newArea = areaFilter,
     newCollaborator = collaboratorFilter,
@@ -84,7 +82,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   ) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: String(newPage), limit: "20" });
+      const params = new URLSearchParams({ page: "1", limit: "2000" });
       if (newStatus) params.set("status", newStatus);
       if (newArea) params.set("areaId", newArea);
       if (newCollaborator) params.set("collaboratorId", newCollaborator);
@@ -95,7 +93,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       const json = await res.json();
       setData(json.data);
       setTotal(json.total);
-      setPage(newPage);
     } finally {
       setLoading(false);
     }
@@ -113,7 +110,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       }
       toast.success("Elogio retirado com sucesso");
       setToDelete(null);
-      fetchData(page);
+      fetchData();
       router.refresh();
     } finally {
       setDeleting(false);
@@ -126,7 +123,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
           <div className="flex gap-3 flex-wrap">
-            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(1, v, areaFilter, collaboratorFilter, yearFilter, quarterFilter); }}>
+            <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); fetchData(v, areaFilter, collaboratorFilter, yearFilter, quarterFilter); }}>
               <SelectTrigger className="w-48">
                 <SelectValue placeholder="Todos os status" />
               </SelectTrigger>
@@ -140,7 +137,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </SelectContent>
             </Select>
             {areas.length > 0 && (
-              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(1, statusFilter, v, collaboratorFilter, yearFilter, quarterFilter); }}>
+              <Select value={areaFilter} onValueChange={(v) => { setAreaFilter(v); fetchData(statusFilter, v, collaboratorFilter, yearFilter, quarterFilter); }}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Todas as áreas" />
                 </SelectTrigger>
@@ -153,7 +150,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </Select>
             )}
             {collaborators.length > 0 && (
-              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(1, statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
+              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
                 <SelectTrigger className="w-56">
                   <SelectValue placeholder="Todos os colaboradores" />
                 </SelectTrigger>
@@ -165,7 +162,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
                 </SelectContent>
               </Select>
             )}
-            <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
+            <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
               <SelectTrigger className="w-40">
                 <SelectValue placeholder="Todos os anos" />
               </SelectTrigger>
@@ -178,7 +175,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
             </Select>
             <QuarterMultiFilter
               value={quarterFilter}
-              onChange={(v) => { setQuarterFilter(v); fetchData(1, statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}
+              onChange={(v) => { setQuarterFilter(v); fetchData(statusFilter, areaFilter, collaboratorFilter, yearFilter, v); }}
             />
           </div>
         </CardContent>
@@ -259,17 +256,6 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </Card>
             );
           })}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {total > 20 && (
-        <div className="flex justify-center gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={() => fetchData(page - 1)} disabled={page === 1}>Anterior</Button>
-          <span className="flex items-center text-sm text-muted-foreground px-3">
-            Pág. {page} de {Math.ceil(total / 20)}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => fetchData(page + 1)} disabled={page >= Math.ceil(total / 20)}>Próxima</Button>
         </div>
       )}
 

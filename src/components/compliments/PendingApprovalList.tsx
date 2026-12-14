@@ -211,7 +211,7 @@ export function PendingApprovalList({ compliments }: { compliments: Compliment[]
       )}
 
       <Dialog open={!!selected} onOpenChange={() => closeDialog()}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {mode !== "detail" && (

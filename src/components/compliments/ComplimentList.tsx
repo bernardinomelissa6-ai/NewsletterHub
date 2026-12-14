@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -60,13 +60,17 @@ const YEARS = Array.from({ length: 3 }, (_, i) => new Date().getFullYear() - i);
 
 export function ComplimentList({ initialData, userRole, userId, areas = [], collaborators = [] }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [data, setData] = useState(initialData.data);
   const [total, setTotal] = useState(initialData.total);
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [areaFilter, setAreaFilter] = useState("");
-  const [collaboratorFilter, setCollaboratorFilter] = useState("");
-  const [yearFilter, setYearFilter] = useState("");
-  const [quarterFilter, setQuarterFilter] = useState<number[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>(searchParams.get("status") ?? "");
+  const [areaFilter, setAreaFilter] = useState(searchParams.get("areaId") ?? "");
+  const [collaboratorFilter, setCollaboratorFilter] = useState(searchParams.get("collaboratorId") ?? "");
+  const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
+  const [quarterFilter, setQuarterFilter] = useState<number[]>(
+    searchParams.get("quarter")?.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4) ?? []
+  );
   const [loading, setLoading] = useState(false);
   const [toDelete, setToDelete] = useState<Compliment | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -82,21 +86,37 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   ) => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: "1", limit: "2000" });
-      if (newStatus) params.set("status", newStatus);
-      if (newArea) params.set("areaId", newArea);
-      if (newCollaborator) params.set("collaboratorId", newCollaborator);
-      if (newYear) params.set("year", newYear);
-      if (newQuarter.length > 0) params.set("quarter", newQuarter.join(","));
+      const filterParams = new URLSearchParams();
+      if (newStatus) filterParams.set("status", newStatus);
+      if (newArea) filterParams.set("areaId", newArea);
+      if (newCollaborator) filterParams.set("collaboratorId", newCollaborator);
+      if (newYear) filterParams.set("year", newYear);
+      if (newQuarter.length > 0) filterParams.set("quarter", newQuarter.join(","));
 
-      const res = await fetch(`/api/compliments?${params}`);
+      const fetchParams = new URLSearchParams(filterParams);
+      fetchParams.set("page", "1");
+      fetchParams.set("limit", "2000");
+      const res = await fetch(`/api/compliments?${fetchParams}`);
       const json = await res.json();
       setData(json.data);
       setTotal(json.total);
+
+      const qs = filterParams.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter]);
+  }, [statusFilter, areaFilter, collaboratorFilter, yearFilter, quarterFilter, router, pathname]);
+
+  const didInit = useRef(false);
+  useEffect(() => {
+    if (didInit.current) return;
+    didInit.current = true;
+    if (searchParams.toString().length > 0) {
+      fetchData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleDelete() {
     if (!toDelete) return;

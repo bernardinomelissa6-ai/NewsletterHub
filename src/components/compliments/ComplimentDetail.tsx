@@ -132,8 +132,8 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/compliments"><ArrowLeft className="w-4 h-4" /> Voltar</Link>
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          <ArrowLeft className="w-4 h-4" /> Voltar
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {canEdit && (

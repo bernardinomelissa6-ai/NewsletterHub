@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requireAuth } from "@/lib/auth/session";
 import { getCompliments, getComplimentFilterOptions } from "@/services/compliment.service";
 import { ComplimentList } from "@/components/compliments/ComplimentList";
@@ -36,13 +37,15 @@ export default async function ComplimentsPage() {
           </Link>
         </Button>
       </div>
-      <ComplimentList
-        initialData={result as any}
-        userRole={role}
-        userId={userId}
-        areas={filterOptions.areas}
-        collaborators={filterOptions.collaborators}
-      />
+      <Suspense>
+        <ComplimentList
+          initialData={result as any}
+          userRole={role}
+          userId={userId}
+          areas={filterOptions.areas}
+          collaborators={filterOptions.collaborators}
+        />
+      </Suspense>
     </div>
   );
 }

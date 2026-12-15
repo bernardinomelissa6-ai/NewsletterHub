@@ -28,7 +28,6 @@ async function getMyTeamEvaluatedCompliments(directorId: string) {
     .from("compliments")
     .select("id, insured, branch, reason, claim_history, received_at, quarter, year, status, attachment_url, collaborator_id")
     .in("collaborator_id", collaboratorIds)
-    .eq("status", "AVALIADO")
     .is("removed_at", null)
     .order("received_at", { ascending: false });
 
@@ -74,6 +73,7 @@ async function getMyTeamEvaluatedCompliments(directorId: string) {
       receivedAt: c.received_at,
       quarter: c.quarter,
       year: c.year,
+      status: c.status,
       attachmentUrl: c.attachment_url,
       collaboratorName: collaborator?.name ?? "—",
       areaName: (collaborator && areaNameMap.get(collaborator.area_id)) ?? "—",
@@ -103,7 +103,7 @@ export default async function MinhaEquipePage() {
         <h1 className="text-2xl font-bold">Minha Equipe</h1>
         <p className="text-muted-foreground text-sm mt-1">
           {areaNames.length > 0
-            ? `${compliments.length} elogio${compliments.length !== 1 ? "s" : ""} avaliado${compliments.length !== 1 ? "s" : ""} de ${areaNames.join(", ")}, classificado${compliments.length !== 1 ? "s" : ""} pelos demais diretores`
+            ? `${compliments.length} elogio${compliments.length !== 1 ? "s" : ""} de ${areaNames.join(", ")}`
             : "Você não é diretor responsável por nenhuma área no momento"}
         </p>
       </div>

@@ -10,7 +10,15 @@ import { Calendar, Users, User, CheckCircle2 } from "lucide-react";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { MedalIcon } from "@/components/ui/MedalIcon";
 import { MEDAL_LABELS } from "@/lib/utils/ranking";
-import type { MedalType } from "@/lib/supabase/types";
+import type { MedalType, ComplimentStatus } from "@/lib/supabase/types";
+
+const STATUS_CONFIG: Record<ComplimentStatus, { label: string; className: string }> = {
+  PENDENTE_APROVACAO: { label: "Pend. Aprovação", className: "status-pending" },
+  PENDENTE_AVALIACAO: { label: "Pend. Avaliação", className: "bg-red-100 text-red-800 border-red-200" },
+  REJEITADO: { label: "Rejeitado", className: "status-rejected" },
+  DEVOLVIDO_PARA_AJUSTE: { label: "Devolvido", className: "status-returned" },
+  AVALIADO: { label: "Avaliado", className: "status-evaluated" },
+};
 
 interface TeamEvaluation {
   directorName: string;
@@ -32,6 +40,7 @@ interface TeamCompliment {
   attachmentUrl: string | null;
   collaboratorName: string;
   areaName: string;
+  status: ComplimentStatus;
   finalMedal: MedalType | null;
   evaluations: TeamEvaluation[];
 }
@@ -51,8 +60,8 @@ export function MyTeamEvaluatedList({ compliments }: { compliments: TeamComplime
       <Card className="border-0 shadow-sm">
         <CardContent className="py-16 text-center text-muted-foreground">
           <Users className="w-12 h-12 mx-auto mb-3 opacity-20" />
-          <p className="font-medium">Nenhum elogio avaliado ainda</p>
-          <p className="text-sm mt-1">Os elogios da sua equipe aparecerão aqui assim que forem classificados pelos demais diretores.</p>
+          <p className="font-medium">Nenhum elogio encontrado</p>
+          <p className="text-sm mt-1">Os elogios da sua equipe aparecerão aqui assim que forem registrados.</p>
         </CardContent>
       </Card>
     );
@@ -76,6 +85,7 @@ export function MyTeamEvaluatedList({ compliments }: { compliments: TeamComplime
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <Badge variant="outline" className={STATUS_CONFIG[c.status].className}>{STATUS_CONFIG[c.status].label}</Badge>
                     <Badge className="bg-purple-100 text-purple-800 border-purple-200">{c.branch}</Badge>
                     <span className="text-xs text-muted-foreground">T{c.quarter}/{c.year}</span>
                     {c.finalMedal && (
@@ -108,6 +118,10 @@ export function MyTeamEvaluatedList({ compliments }: { compliments: TeamComplime
 
           {selected && (
             <div className="space-y-4">
+              <Badge variant="outline" className={STATUS_CONFIG[selected.status].className}>
+                {STATUS_CONFIG[selected.status].label}
+              </Badge>
+
               {selected.finalMedal && (
                 <div className="flex flex-col items-center py-4 gap-2 bg-muted/40 rounded-xl">
                   <MedalIcon type={selected.finalMedal} size={92} />

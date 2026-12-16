@@ -15,14 +15,25 @@ const STATUS_LABELS: Record<string, string> = {
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user || !["ADMIN", "DIRECTOR"].includes(session.user.role)) {
+  if (!session?.user || !["ADMIN", "DIRECTOR", "DIRETOR_CENTRAL"].includes(session.user.role)) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
   const { searchParams } = new URL(req.url);
   const year = searchParams.get("year") ? parseInt(searchParams.get("year")!) : undefined;
-  const quarter = searchParams.get("quarter") ? parseInt(searchParams.get("quarter")!) : undefined;
+  const quarters = searchParams.getAll("quarter").map((q) => parseInt(q)).filter((q) => !isNaN(q));
+  const status = searchParams.get("status") || undefined;
+  const areaId = searchParams.get("areaId") || undefined;
+  const collaboratorId = searchParams.get("collaboratorId") || undefined;
   const exportFormat = searchParams.get("format") ?? "csv";
+
+  let collaboratorFilter: string[] | null = null;
+  if (collaboratorId) {
+    collaboratorFilter = [collaboratorId];
+  } else if (areaId) {
+    const { data: colls } = await supabaseAdmin.from("users").select("id").eq("area_id", areaId);
+    collaboratorFilter = (colls ?? []).map((u: any) => u.id);
+  }
 
   let query = supabaseAdmin
     .from("compliments")
@@ -31,11 +42,14 @@ export async function GET(req: NextRequest) {
     .order("created_at", { ascending: false });
 
   if (year) query = query.eq("year", year);
-  if (quarter) query = query.eq("quarter", quarter);
+  if (quarters.length > 0) query = query.in("quarter", quarters);
+  if (status) query = query.eq("status", status);
+  if (collaboratorFilter) query = query.in("collaborator_id", collaboratorFilter);
 
   const { data: compliments } = await query;
 
-  const fileBase = `elogios-${year ?? "todos"}${quarter ? `-T${quarter}` : ""}`;
+  const quarterLabel = quarters.length > 0 ? `-T${quarters.join("+T")}` : "";
+  const fileBase = `elogios-${year ?? "todos"}${quarterLabel}`;
   const allCompliments = compliments ?? [];
 
   const headers = ["ID", "Segurado", "Colaborador", "Área", "Ramo", "Data Recebimento", "Trimestre", "Ano", "Status", "Medalha", "Data Criação"];
@@ -73,7 +87,7 @@ export async function GET(req: NextRequest) {
     doc.setFontSize(14);
     doc.text("Relatório de Elogios", 14, 15);
     doc.setFontSize(10);
-    doc.text(`Período: ${year ?? "Todos os anos"}${quarter ? ` | T${quarter}` : ""}`, 14, 22);
+    doc.text(`Período: ${year ?? "Todos os anos"}${quarters.length > 0 ? ` | ${quarters.map((q) => `T${q}`).join(", ")}` : ""}`, 14, 22);
     autoTable(doc, {
       startY: 28,
       head: [["Segurado", "Colaborador", "Área", "Ramo", "Data", "T", "Ano", "Status", "Medalha"]],

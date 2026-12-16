@@ -13,14 +13,25 @@ const TYPE_LABELS: Record<string, string> = {
 
 export async function GET(req: NextRequest) {
   const session = await auth();
-  if (!session?.user || !["ADMIN", "DIRECTOR"].includes(session.user.role)) {
+  if (!session?.user || !["ADMIN", "DIRECTOR", "DIRETOR_CENTRAL"].includes(session.user.role)) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
   const { searchParams } = new URL(req.url);
   const year = searchParams.get("year") ? parseInt(searchParams.get("year")!) : undefined;
-  const quarter = searchParams.get("quarter") ? parseInt(searchParams.get("quarter")!) : undefined;
+  const quarters = searchParams.getAll("quarter").map((q) => parseInt(q)).filter((q) => !isNaN(q));
+  const type = searchParams.get("type") || undefined;
+  const areaId = searchParams.get("areaId") || undefined;
+  const collaboratorId = searchParams.get("collaboratorId") || undefined;
   const exportFormat = searchParams.get("format") ?? "csv";
+
+  let collaboratorFilter: string[] | null = null;
+  if (collaboratorId) {
+    collaboratorFilter = [collaboratorId];
+  } else if (areaId) {
+    const { data: colls } = await supabaseAdmin.from("users").select("id").eq("area_id", areaId);
+    collaboratorFilter = (colls ?? []).map((u: any) => u.id);
+  }
 
   let tQuery = supabaseAdmin
     .from("trainings")
@@ -28,12 +39,15 @@ export async function GET(req: NextRequest) {
     .order("date", { ascending: false });
 
   if (year) tQuery = tQuery.eq("year", year);
-  if (quarter) tQuery = tQuery.eq("quarter", quarter);
+  if (quarters.length > 0) tQuery = tQuery.in("quarter", quarters);
+  if (type) tQuery = tQuery.eq("type", type);
+  if (collaboratorFilter) tQuery = tQuery.in("collaborator_id", collaboratorFilter);
 
   const { data: trainings } = await tQuery;
   const allTrainings = trainings ?? [];
 
-  const fileBase = `treinamentos-${year ?? "todos"}${quarter ? `-T${quarter}` : ""}`;
+  const quarterLabel = quarters.length > 0 ? `-T${quarters.join("+T")}` : "";
+  const fileBase = `treinamentos-${year ?? "todos"}${quarterLabel}`;
 
   const headers = ["ID", "Nome/Empresa", "Colaborador", "Área do Colaborador", "Tipo", "Área", "Ramo", "Data", "Trimestre", "Ano"];
   const rows = allTrainings.map((t: any) => [
@@ -69,7 +83,7 @@ export async function GET(req: NextRequest) {
     doc.setFontSize(14);
     doc.text("Relatório de Treinamentos", 14, 15);
     doc.setFontSize(10);
-    doc.text(`Período: ${year ?? "Todos os anos"}${quarter ? ` | T${quarter}` : ""}`, 14, 22);
+    doc.text(`Período: ${year ?? "Todos os anos"}${quarters.length > 0 ? ` | ${quarters.map((q) => `T${q}`).join(", ")}` : ""}`, 14, 22);
     autoTable(doc, {
       startY: 28,
       head: [["Nome/Empresa", "Colaborador", "Área Colab.", "Tipo", "Área", "Ramo", "Data", "T", "Ano"]],

@@ -31,6 +31,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/minhas-avaliacoes", label: "Minhas Avaliações", icon: History, roles: ["DIRECTOR", "DIRETOR_CENTRAL"] },
   { href: "/minha-equipe", label: "Minha Equipe", icon: Users, roles: ["DIRECTOR"] },
   { href: "/trainings", label: "Treinamentos", icon: BookOpen },
+  { href: "/reports", label: "Relatórios", icon: FileText, roles: ["DIRECTOR"] },
   { href: "/rankings/collaborators", label: "Ranking Colaboradores", icon: Trophy, roles: ["MANAGER", "ADMIN", "DIRETOR_CENTRAL"] },
   { href: "/rankings/areas", label: "Ranking Áreas", icon: Building2, roles: ["ADMIN", "DIRETOR_CENTRAL"] },
   { href: "/rankings/teams", label: "Ranking da Equipe", icon: Users, roles: ["MANAGER"] },

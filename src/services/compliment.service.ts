@@ -210,7 +210,7 @@ export async function getCompliments(filter: ComplimentFilterInput, userId: stri
 
   if (collaboratorFilter) query = query.in("collaborator_id", collaboratorFilter);
   if (status) query = query.eq("status", status);
-  if (collaboratorId && userRole !== "COLLABORATOR") query = query.eq("collaborator_id", collaboratorId);
+  if (collaboratorId && collaboratorId.length > 0 && userRole !== "COLLABORATOR") query = query.in("collaborator_id", collaboratorId);
   if (branch) query = query.ilike("branch", `%${branch}%`);
   if (year) query = query.eq("year", year);
   if (quarter && quarter.length > 0) query = query.in("quarter", quarter);

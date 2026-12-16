@@ -37,7 +37,9 @@ export const reevaluateComplimentSchema = z.object({
 
 export const complimentFilterSchema = z.object({
   status: z.nativeEnum(ComplimentStatus).optional(),
-  collaboratorId: z.string().uuid().optional(),
+  collaboratorId: z.string().optional().transform((v) =>
+    v ? v.split(",").map((s) => s.trim()).filter(Boolean) : undefined
+  ),
   areaId: z.string().uuid().optional(),
   branch: z.string().optional(),
   year: z.coerce.number().int().optional(),

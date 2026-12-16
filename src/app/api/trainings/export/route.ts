@@ -22,12 +22,12 @@ export async function GET(req: NextRequest) {
   const quarters = searchParams.getAll("quarter").map((q) => parseInt(q)).filter((q) => !isNaN(q));
   const type = searchParams.get("type") || undefined;
   const areaId = searchParams.get("areaId") || undefined;
-  const collaboratorId = searchParams.get("collaboratorId") || undefined;
+  const collaboratorIds = (searchParams.get("collaboratorId") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const exportFormat = searchParams.get("format") ?? "csv";
 
   let collaboratorFilter: string[] | null = null;
-  if (collaboratorId) {
-    collaboratorFilter = [collaboratorId];
+  if (collaboratorIds.length > 0) {
+    collaboratorFilter = collaboratorIds;
   } else if (areaId) {
     const { data: colls } = await supabaseAdmin.from("users").select("id").eq("area_id", areaId);
     collaboratorFilter = (colls ?? []).map((u: any) => u.id);

@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { QuarterMultiFilter } from "@/components/ui/QuarterMultiFilter";
+import { PersonMultiFilter } from "@/components/ui/PersonMultiFilter";
 import { Star, BookOpen, Trophy, FileSpreadsheet, FileText, FileDown, Loader2, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
@@ -61,7 +62,7 @@ export function ReportsPanel({ areas, collaborators }: Props) {
   const [status, setStatus] = useState("");
   const [trainingType, setTrainingType] = useState("");
   const [areaId, setAreaId] = useState("");
-  const [collaboratorId, setCollaboratorId] = useState("");
+  const [collaboratorIds, setCollaboratorIds] = useState<string[]>([]);
   const [loadingFormat, setLoadingFormat] = useState<string | null>(null);
 
   const current = REPORT_TYPES.find((r) => r.value === reportType)!;
@@ -75,10 +76,10 @@ export function ReportsPanel({ areas, collaborators }: Props) {
       if (areaId) params.set("areaId", areaId);
       if (reportType === "compliments") {
         if (status) params.set("status", status);
-        if (collaboratorId) params.set("collaboratorId", collaboratorId);
+        if (collaboratorIds.length > 0) params.set("collaboratorId", collaboratorIds.join(","));
       } else if (reportType === "trainings") {
         if (trainingType) params.set("type", trainingType);
-        if (collaboratorId) params.set("collaboratorId", collaboratorId);
+        if (collaboratorIds.length > 0) params.set("collaboratorId", collaboratorIds.join(","));
       }
 
       const res = await fetch(`${current.endpoint}?${params}`);
@@ -192,13 +193,7 @@ export function ReportsPanel({ areas, collaborators }: Props) {
             {reportType !== "ranking" && collaborators.length > 0 && (
               <div className="space-y-2">
                 <Label>Colaborador</Label>
-                <Select value={collaboratorId} onValueChange={setCollaboratorId}>
-                  <SelectTrigger className="w-56"><SelectValue placeholder="Todos os colaboradores" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Todos os colaboradores</SelectItem>
-                    {collaborators.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <PersonMultiFilter people={collaborators} value={collaboratorIds} onChange={setCollaboratorIds} className="w-56" />
               </div>
             )}
           </div>

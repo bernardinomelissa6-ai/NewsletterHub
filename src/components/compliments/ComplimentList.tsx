@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { QuarterMultiFilter } from "@/components/ui/QuarterMultiFilter";
+import { PersonMultiFilter } from "@/components/ui/PersonMultiFilter";
 import { Eye, Star, Paperclip, Trash2 } from "lucide-react";
 import { MEDAL_LABELS, MEDAL_COLORS } from "@/lib/utils/ranking";
 import type { MedalType, ComplimentStatus } from "@/lib/supabase/types";
@@ -66,7 +67,9 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
   const [total, setTotal] = useState(initialData.total);
   const [statusFilter, setStatusFilter] = useState<string>(searchParams.get("status") ?? "");
   const [areaFilter, setAreaFilter] = useState(searchParams.get("areaId") ?? "");
-  const [collaboratorFilter, setCollaboratorFilter] = useState(searchParams.get("collaboratorId") ?? "");
+  const [collaboratorFilter, setCollaboratorFilter] = useState<string[]>(
+    searchParams.get("collaboratorId")?.split(",").filter(Boolean) ?? []
+  );
   const [yearFilter, setYearFilter] = useState(searchParams.get("year") ?? "");
   const [quarterFilter, setQuarterFilter] = useState<number[]>(
     searchParams.get("quarter")?.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4) ?? []
@@ -89,7 +92,7 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
       const filterParams = new URLSearchParams();
       if (newStatus) filterParams.set("status", newStatus);
       if (newArea) filterParams.set("areaId", newArea);
-      if (newCollaborator) filterParams.set("collaboratorId", newCollaborator);
+      if (newCollaborator.length > 0) filterParams.set("collaboratorId", newCollaborator.join(","));
       if (newYear) filterParams.set("year", newYear);
       if (newQuarter.length > 0) filterParams.set("quarter", newQuarter.join(","));
 
@@ -170,17 +173,12 @@ export function ComplimentList({ initialData, userRole, userId, areas = [], coll
               </Select>
             )}
             {collaborators.length > 0 && (
-              <Select value={collaboratorFilter} onValueChange={(v) => { setCollaboratorFilter(v); fetchData(statusFilter, areaFilter, v, yearFilter, quarterFilter); }}>
-                <SelectTrigger className="w-56">
-                  <SelectValue placeholder="Todos os colaboradores" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Todos os colaboradores</SelectItem>
-                  {collaborators.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonMultiFilter
+                people={collaborators}
+                value={collaboratorFilter}
+                onChange={(v) => { setCollaboratorFilter(v); fetchData(statusFilter, areaFilter, v, yearFilter, quarterFilter); }}
+                className="w-56"
+              />
             )}
             <Select value={yearFilter} onValueChange={(v) => { setYearFilter(v); fetchData(statusFilter, areaFilter, collaboratorFilter, v, quarterFilter); }}>
               <SelectTrigger className="w-40">

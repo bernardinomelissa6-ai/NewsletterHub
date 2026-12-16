@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Edit, User, Calendar, Tag, Award, Trash2, Pencil, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, User, Calendar, Tag, Award, Trash2, Pencil, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { MedalIcon } from "@/components/ui/MedalIcon";
@@ -70,6 +70,8 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [confirmRevert, setConfirmRevert] = useState(false);
+  const [reverting, setReverting] = useState(false);
   const [reevaluateOpen, setReevaluateOpen] = useState(false);
   const [newMedal, setNewMedal] = useState<MedalType | "">("");
   const [reevalReason, setReevalReason] = useState("");
@@ -77,6 +79,7 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
 
   const canEdit = c.status === "DEVOLVIDO_PARA_AJUSTE" && (c.collaborator?.id === userId || userRole === "ADMIN");
   const isAdmin = userRole === "ADMIN";
+  const canRevertToApproval = isAdmin && c.status !== "PENDENTE_APROVACAO";
   const canSeeAllEvaluations = userRole === "ADMIN" || userRole === "DIRETOR_CENTRAL";
   const visibleEvaluations = canSeeAllEvaluations
     ? c.evaluations
@@ -99,6 +102,23 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
     } finally {
       setDeleting(false);
       setConfirmDelete(false);
+    }
+  }
+
+  async function handleRevertToApproval() {
+    setReverting(true);
+    try {
+      const res = await fetch(`/api/compliments/${c.id}/revert-to-approval`, { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error ?? "Erro ao devolver para aprovação");
+        return;
+      }
+      toast.success("Elogio devolvido para aprovação dos gestores");
+      setConfirmRevert(false);
+      router.refresh();
+    } finally {
+      setReverting(false);
     }
   }
 
@@ -139,6 +159,11 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
           {canEdit && (
             <Button size="sm" asChild>
               <Link href={`/compliments/${c.id}/edit`}><Edit className="w-4 h-4" /> Editar</Link>
+            </Button>
+          )}
+          {canRevertToApproval && (
+            <Button size="sm" variant="outline" onClick={() => setConfirmRevert(true)}>
+              <RotateCcw className="w-4 h-4" /> Devolver para Aprovação
             </Button>
           )}
           {isAdmin && (
@@ -266,6 +291,26 @@ export function ComplimentDetail({ compliment: c, userRole, userId }: Props) {
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
               {deleting ? "Retirando..." : "Retirar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm revert to approval dialog */}
+      <Dialog open={confirmRevert} onOpenChange={setConfirmRevert}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Devolver para aprovação</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Tem certeza que deseja devolver o elogio de <span className="font-semibold text-foreground">{c.insured}</span> para a fila de aprovação dos gestores? O status voltará para "Pendente de Aprovação" e eventuais avaliações e medalha já registradas serão apagadas.
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setConfirmRevert(false)} disabled={reverting}>
+              Cancelar
+            </Button>
+            <Button onClick={handleRevertToApproval} disabled={reverting}>
+              {reverting ? "Devolvendo..." : "Devolver"}
             </Button>
           </DialogFooter>
         </DialogContent>

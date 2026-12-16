@@ -349,6 +349,48 @@ export async function returnCompliment(
   notifyComplimentReturned({ id, insured: previous.insured, collaboratorId: previous.collaborator_id, observation: input.observation }).catch(console.error);
 }
 
+// Admin pode devolver um elogio (de qualquer etapa posterior) para a fila de aprovação
+// dos gestores, por exemplo para corrigir uma aprovação/avaliação feita por engano.
+export async function revertToApproval(
+  id: string,
+  adminId: string,
+  adminName: string,
+  adminRole: string,
+  ipAddress?: string
+) {
+  const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id").eq("id", id).single();
+  if (!previous) throw new Error("Elogio não encontrado");
+  if (previous.status === "PENDENTE_APROVACAO") throw new Error("Este elogio já está pendente de aprovação");
+
+  // Avaliações do ciclo anterior perdem o sentido: o elogio vai refazer o fluxo de aprovação
+  await supabaseAdmin.from("compliment_evaluations").delete().eq("compliment_id", id);
+
+  const { error } = await supabaseAdmin.from("compliments").update({
+    status: "PENDENTE_APROVACAO",
+    final_medal: null,
+    evaluation_score: null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", id);
+
+  // Fallback se as colunas final_medal/evaluation_score ainda não existem no banco
+  if (error) {
+    await supabaseAdmin.from("compliments").update({ status: "PENDENTE_APROVACAO", updated_at: new Date().toISOString() }).eq("id", id);
+  }
+
+  await createAuditLog({
+    userId: adminId, userName: adminName, userRole: adminRole,
+    action: "UPDATE", entityType: "Compliment", entityId: id,
+    previousValue: { status: previous.status },
+    newValue: { status: "PENDENTE_APROVACAO", action: "REVERT_TO_APPROVAL" },
+    ipAddress,
+  });
+
+  const { data: collaborator } = previous.collaborator_id
+    ? await supabaseAdmin.from("users").select("area_id").eq("id", previous.collaborator_id).single()
+    : { data: null };
+  notifyManagerNewPending({ id, insured: previous.insured, collaboratorId: previous.collaborator_id, areaId: collaborator?.area_id ?? null }).catch(console.error);
+}
+
 const CENTRAL_ROLES = ["DIRETOR_CENTRAL", "ADMIN"] as const;
 const isCentral = (role: string) => (CENTRAL_ROLES as readonly string[]).includes(role);
 

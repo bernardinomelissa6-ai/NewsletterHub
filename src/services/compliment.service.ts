@@ -248,11 +248,27 @@ export async function getComplimentFilterOptions(userId: string, userRole: strin
   return { areas: areas ?? [], collaborators: collaborators ?? [] };
 }
 
+// Exceção de negócio exclusiva da Tatiana Coraccini: mesmo sendo diretora cadastrada
+// em mais de uma área (ex: Marine, para fins de avaliação), ela só pode aprovar
+// elogios do Fleet. Não é uma regra geral para diretores, só para esta pessoa.
+const RESTRICTED_APPROVER_NAME = "tatiana coraccini";
+const RESTRICTED_APPROVER_AREA = "fleet";
+
+function normalizeName(name: string | null | undefined): string {
+  return (name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 // Áreas cujos elogios o usuário pode aprovar/rejeitar/devolver: gestores pelas vias
 // normais (areas.manager_id ou users.area_id) e, adicionalmente, o diretor cadastrado
 // como responsável pela área (areas.director_id) também pode atuar na aprovação dela.
 export async function getApprovalAreaIds(userId: string, userRole: string): Promise<string[]> {
   if (userRole === "DIRECTOR") {
+    const { data: caller } = await supabaseAdmin.from("users").select("name").eq("id", userId).single();
+    if (normalizeName(caller?.name) === RESTRICTED_APPROVER_NAME) {
+      const { data: fleet } = await supabaseAdmin.from("areas").select("id").ilike("name", RESTRICTED_APPROVER_AREA).maybeSingle();
+      return fleet ? [fleet.id] : [];
+    }
+
     const { data: areas } = await supabaseAdmin.from("areas").select("id").eq("director_id", userId);
     return (areas ?? []).map((a: any) => a.id);
   }

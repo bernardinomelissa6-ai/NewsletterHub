@@ -39,7 +39,7 @@ const COMPLIMENT_SELECT = `
     id, name, email, area_id,
     area:areas!users_area_id_fkey(id, name)
   ),
-  submitted_by:users!submitted_by_id(id, name),
+  submitted_by:users!submitted_by_id(id, name, area_id),
   approvals:compliment_approvals(
     id, action, observation, created_at,
     manager:users!manager_id(id, name)
@@ -275,19 +275,20 @@ async function assertCanActOnApproval(userId: string, userRole: string, collabor
 export async function getPendingApprovals(userId: string, userRole: string) {
   const areaIds = await getApprovalAreaIds(userId, userRole);
   if (areaIds.length === 0) return [];
-  const { data: colls } = await supabaseAdmin.from("users").select("id").in("area_id", areaIds);
-  const collaboratorIds = (colls ?? []).map((u: any) => u.id);
-  if (collaboratorIds.length === 0) return [];
 
-  const idList = collaboratorIds.join(",");
   const { data } = await supabaseAdmin
     .from("compliments")
     .select(COMPLIMENT_SELECT)
     .eq("status", "PENDENTE_APROVACAO")
     .is("removed_at", null)
-    .or(`collaborator_id.in.(${idList}),submitted_by_id.in.(${idList})`)
     .order("created_at");
-  return data ?? [];
+
+  // A área responsável pelo elogio é a do colaborador avaliado; só cai para a área
+  // de quem submeteu quando o colaborador não é um usuário cadastrado no sistema.
+  return (data ?? []).filter((c: any) => {
+    const areaId = c.collaborator?.area_id ?? c.submitted_by?.area_id ?? null;
+    return !!areaId && areaIds.includes(areaId);
+  });
 }
 
 export async function getPendingEvaluations(directorId: string) {

@@ -26,7 +26,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/meus-elogios", label: "Meus Reconhecimentos", icon: Award, roles: ["COLLABORATOR"] },
   { href: "/compliments", label: "Elogios", icon: Star },
-  { href: "/compliments/pending-approval", label: "Aprovar Elogios", icon: ClipboardList, roles: ["MANAGER", "ADMIN", "DIRETOR_CENTRAL"] },
+  { href: "/compliments/pending-approval", label: "Aprovar Elogios", icon: ClipboardList, roles: ["MANAGER", "DIRECTOR", "ADMIN", "DIRETOR_CENTRAL"] },
   { href: "/compliments/pending-evaluation", label: "Avaliar Elogios", icon: Shield, roles: ["DIRECTOR", "ADMIN", "DIRETOR_CENTRAL"] },
   { href: "/minhas-avaliacoes", label: "Minhas Avaliações", icon: History, roles: ["DIRECTOR", "DIRETOR_CENTRAL"] },
   { href: "/minha-equipe", label: "Minha Equipe", icon: Users, roles: ["DIRECTOR"] },

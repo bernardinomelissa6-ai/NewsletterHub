@@ -12,7 +12,7 @@ const ROLE_ROUTES: Record<string, string[]> = {
   "/settings/branches": ["ADMIN"],
   "/settings/medals": ["ADMIN"],
   "/api/settings/medal-images": ["ADMIN"],
-  "/compliments/pending-approval": ["MANAGER", "ADMIN", "DIRETOR_CENTRAL"],
+  "/compliments/pending-approval": ["MANAGER", "DIRECTOR", "ADMIN", "DIRETOR_CENTRAL"],
   "/compliments/pending-evaluation": ["DIRECTOR", "ADMIN", "DIRETOR_CENTRAL"],
   "/compliments/removidos": ["ADMIN"],
   "/minha-equipe": ["DIRECTOR"],

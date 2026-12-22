@@ -248,8 +248,32 @@ export async function getComplimentFilterOptions(userId: string, userRole: strin
   return { areas: areas ?? [], collaborators: collaborators ?? [] };
 }
 
-export async function getPendingApprovals(managerId: string) {
-  const areaIds = await getManagerAreaIds(managerId);
+// Áreas cujos elogios o usuário pode aprovar/rejeitar/devolver: gestores pelas vias
+// normais (areas.manager_id ou users.area_id) e, adicionalmente, o diretor cadastrado
+// como responsável pela área (areas.director_id) também pode atuar na aprovação dela.
+export async function getApprovalAreaIds(userId: string, userRole: string): Promise<string[]> {
+  if (userRole === "DIRECTOR") {
+    const { data: areas } = await supabaseAdmin.from("areas").select("id").eq("director_id", userId);
+    return (areas ?? []).map((a: any) => a.id);
+  }
+  return getManagerAreaIds(userId);
+}
+
+async function assertCanActOnApproval(userId: string, userRole: string, collaboratorId: string | null, submittedById: string | null) {
+  if (userRole === "ADMIN") return;
+
+  const targetUserId = collaboratorId ?? submittedById;
+  const areaId = targetUserId
+    ? (await supabaseAdmin.from("users").select("area_id").eq("id", targetUserId).single()).data?.area_id ?? null
+    : null;
+  if (!areaId) throw new Error("Não foi possível determinar a área deste elogio");
+
+  const allowedAreaIds = await getApprovalAreaIds(userId, userRole);
+  if (!allowedAreaIds.includes(areaId)) throw new Error("Você não tem permissão para aprovar elogios desta área");
+}
+
+export async function getPendingApprovals(userId: string, userRole: string) {
+  const areaIds = await getApprovalAreaIds(userId, userRole);
   if (areaIds.length === 0) return [];
   const { data: colls } = await supabaseAdmin.from("users").select("id").in("area_id", areaIds);
   const collaboratorIds = (colls ?? []).map((u: any) => u.id);
@@ -297,6 +321,7 @@ export async function approveCompliment(
 ) {
   const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id, submitted_by_id").eq("id", id).single();
   if (!previous || previous.status !== "PENDENTE_APROVACAO") throw new Error("Elogio não está pendente de aprovação");
+  await assertCanActOnApproval(managerId, managerRole, previous.collaborator_id, previous.submitted_by_id);
 
   await supabaseAdmin.from("compliments").update({ status: "PENDENTE_AVALIACAO", updated_at: new Date().toISOString() }).eq("id", id);
   await supabaseAdmin.from("compliment_approvals").insert({ id: randomUUID(), compliment_id: id, manager_id: managerId, action: "APPROVED", observation: input.observation });
@@ -319,8 +344,9 @@ export async function rejectCompliment(
   input: RejectComplimentInput,
   ipAddress?: string
 ) {
-  const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id").eq("id", id).single();
+  const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id, submitted_by_id").eq("id", id).single();
   if (!previous || previous.status !== "PENDENTE_APROVACAO") throw new Error("Elogio não está pendente de aprovação");
+  await assertCanActOnApproval(managerId, managerRole, previous.collaborator_id, previous.submitted_by_id);
 
   await supabaseAdmin.from("compliments").update({ status: "REJEITADO", updated_at: new Date().toISOString() }).eq("id", id);
   await supabaseAdmin.from("compliment_approvals").insert({ id: randomUUID(), compliment_id: id, manager_id: managerId, action: "REJECTED", observation: input.observation });
@@ -338,8 +364,9 @@ export async function returnCompliment(
   input: ReturnComplimentInput,
   ipAddress?: string
 ) {
-  const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id").eq("id", id).single();
+  const { data: previous } = await supabaseAdmin.from("compliments").select("status, insured, collaborator_id, submitted_by_id").eq("id", id).single();
   if (!previous || previous.status !== "PENDENTE_APROVACAO") throw new Error("Elogio não está pendente de aprovação");
+  await assertCanActOnApproval(managerId, managerRole, previous.collaborator_id, previous.submitted_by_id);
 
   await supabaseAdmin.from("compliments").update({ status: "DEVOLVIDO_PARA_AJUSTE", updated_at: new Date().toISOString() }).eq("id", id);
   await supabaseAdmin.from("compliment_approvals").insert({ id: randomUUID(), compliment_id: id, manager_id: managerId, action: "RETURNED", observation: input.observation });

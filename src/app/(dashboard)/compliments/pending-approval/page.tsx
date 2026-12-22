@@ -51,11 +51,11 @@ async function getAdminPendingApprovals() {
 }
 
 export default async function PendingApprovalPage() {
-  const session = await requireRole("MANAGER", "ADMIN", "DIRETOR_CENTRAL");
+  const session = await requireRole("MANAGER", "DIRECTOR", "ADMIN", "DIRETOR_CENTRAL");
 
   const compliments = ["ADMIN", "DIRETOR_CENTRAL"].includes(session.user.role)
     ? await getAdminPendingApprovals()
-    : await getPendingApprovals(session.user.id);
+    : await getPendingApprovals(session.user.id, session.user.role);
 
   return (
     <div className="space-y-6">
